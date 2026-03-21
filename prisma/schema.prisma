@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+}
+
+enum AttendanceStatus {
+  ACTIVE
+  FINISHED
+  ABANDONED
+}
+
+model User {
+  id           String       @id @default(uuid())
+  name         String       @unique
+  position     String
+  location     String
+  attendances  Attendance[] // Relasi ke absen
+  products     Product[]    // Barang yang diinput user ini
+  transactions Transaction[] // Transaksi yang ditangani kasir ini
+}
+
+model Attendance {
+  id         String           @id @default(uuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id])
+  clockIn    DateTime         @default(now())
+  clockOut   DateTime?        // Boleh kosong saat sedang bekerja
+  tokenUsed  String           @unique
+  status     AttendanceStatus @default(ACTIVE)
+  createdAt  DateTime         @default(now())
+}
+
+model Product {
+  id          String            @id @default(uuid())
+  sku         String            @unique // Barcode/Kode Barang
+  name        String
+  price       Int
+  stock       Int               @default(0)
+  userId      String             
+  user        User              @relation(fields: [userId], references: [id])
+  items       TransactionItem[]  
+  createdAt   DateTime          @default(now())
+}
+
+model Transaction {
+  id          String            @id @default(uuid())
+  totalAmount Int
+  cashierId   String
+  cashier     User              @relation(fields: [cashierId], references: [id])
+  items       TransactionItem[]  
+  createdAt   DateTime          @default(now())
+}
+
+model TransactionItem {
+  id            String      @id @default(uuid())
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id])
+  quantity      Int
+  subtotal      Int
+}
